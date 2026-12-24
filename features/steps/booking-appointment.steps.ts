@@ -4,6 +4,7 @@ import data from '../../utils/data.json';
 import { PageManager } from '../../pageobjects/PageManager';
 import { PageBooking } from '../../pageobjects/PageBooking';
 import { PageBookingAppointment } from '../../pageobjects/booking/PageBookingAppointment';
+import { PageHome } from '../../pageobjects/PageHome';
 
 type FixtureContext = {
     pageManager: PageManager;
@@ -11,9 +12,12 @@ type FixtureContext = {
 
 const pageBookingAppointment = (pageManager: PageManager): PageBookingAppointment => pageManager.getPageBookingAppointment();
 const pageBooking = (pageManager: PageManager): PageBooking => pageManager.getPageBooking();
+const pageHome = (pageManager: PageManager): PageHome => pageManager.getPageHome();
 
 When('I follow the Book an appointment link on the home page', async ({ pageManager }) => {
-    await pageBookingAppointment(pageManager).goto(data.ui.url);
+        async ({ pageManager }: FixtureContext) => {
+        await pageHome(pageManager).clickBookAppointment();
+    }
 });
 
 Then('I see the first booking step with service cards and the appointment summary', async ({ pageManager }) => {
