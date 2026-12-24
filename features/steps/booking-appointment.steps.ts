@@ -14,10 +14,8 @@ const pageBookingAppointment = (pageManager: PageManager): PageBookingAppointmen
 const pageBooking = (pageManager: PageManager): PageBooking => pageManager.getPageBooking();
 const pageHome = (pageManager: PageManager): PageHome => pageManager.getPageHome();
 
-When('I follow the Book an appointment link on the home page', async ({ pageManager }) => {
-        async ({ pageManager }: FixtureContext) => {
-        await pageHome(pageManager).clickBookAppointment();
-    }
+When('I follow the Book an appointment link on the home page', async ({ pageManager }: FixtureContext) => {
+    await pageHome(pageManager).clickBookAppointment();
 });
 
 Then('I see the first booking step with service cards and the appointment summary', async ({ pageManager }) => {
