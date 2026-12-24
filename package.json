@@ -1,0 +1,23 @@
+{
+  "name": "annaguara-automation",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "axios": "^1.23.0",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "playwright-bdd": "^10.0.0"
+  }
+}

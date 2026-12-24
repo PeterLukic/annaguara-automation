@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "url": "http://localhost:3000/en",
+    "username": "Admin",
+    "password": "admin123",
+    "newUser": {
+      "username": "Perica",
+      "password": "password123",
+      "confirmPassword": "password123"
+    }
+  },
+  "api": {
+    "petstoreSwaggerBaseUrl": "https://petstore.swagger.io/v2"
+  }
+}
