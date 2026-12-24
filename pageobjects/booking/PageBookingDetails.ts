@@ -74,6 +74,14 @@ export class PageBookingDetails {
         await this.emailInput.fill(email);
     }
 
+    async enterTextWithFinalKeystroke(field: 'name' | 'email', value: string): Promise<void> {
+        const input = this.fieldInput(field);
+        // Let the browser apply maxlength to the final key at the end of the value.
+        await input.fill(value.slice(0, -1));
+        await input.press('End');
+        await input.press(value.slice(-1));
+    }
+
     async selectPhoneCountry(country: string): Promise<void> {
         await this.countryButton.click();
         const dialog = this.page.getByRole('dialog');
