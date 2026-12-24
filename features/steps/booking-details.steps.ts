@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
+import type { DataTable } from 'playwright-bdd';
 import { Then, When } from '../support/fixtures';
-import type { DetailField } from '../../pageobjects/booking/PageBookingDetails';
+import type { DetailField, PageBookingDetails } from '../../pageobjects/booking/PageBookingDetails';
 import { boundaryValue, customerById } from '../../utils/bookingCustomers';
 
 Then('the form shows the details for customer {string}', async ({ pageManager }, id: string) => {
@@ -23,19 +24,60 @@ Then('the booking consent checkbox is unchecked', async ({ pageManager }) => {
     await expect(details.continueButton).toBeEnabled();
 });
 
-Then('the only validation error for {word} is {string}',
-    async ({ pageManager }, field: DetailField, message: string) => {
-        const details = pageManager.getPageBookingDetails();
+async function expectValidationErrors(details: PageBookingDetails, errors: [DetailField, string][]) {
+    await expect(details.validationAlert).toBeVisible();
+    await expect(details.validationMessages).toHaveText(errors.map(([, message]) => message));
+    await expect(details.invalidFields).toHaveCount(errors.length);
+
+    for (const [field, message] of errors) {
         const input = details.fieldInput(field);
         const error = details.fieldError(field);
-
-        await expect(details.validationAlert).toBeVisible();
-        await expect(details.validationMessages).toHaveText([message]);
         await expect(error).toBeVisible();
         await expect(error).toHaveText(message);
-        await expect(details.invalidFields).toHaveCount(1);
         await expect(input).toHaveAttribute('aria-invalid', 'true');
         await expect(input).toHaveAccessibleDescription(message);
+    }
+}
+
+Then('the only validation error for {word} is {string}',
+    async ({ pageManager }, field: DetailField, message: string) => {
+        await expectValidationErrors(pageManager.getPageBookingDetails(), [[field, message]]);
+    }
+);
+
+Then('the form shows exactly these validation errors', async ({ pageManager }, table: DataTable) => {
+    const details = pageManager.getPageBookingDetails();
+    const errors = table.raw() as [DetailField, string][];
+    await expectValidationErrors(details, errors);
+    await expect(details.validationAlert).toContainText('Check these fields:');
+    await expect(details.inlineErrors).toHaveCount(errors.length);
+});
+
+Then('the full name field has focus', async ({ pageManager }) => {
+    await expect(pageManager.getPageBookingDetails().fullNameInput).toBeFocused();
+});
+
+When('I clear my full name, email and phone number', async ({ pageManager }) => {
+    const details = pageManager.getPageBookingDetails();
+    await details.fillDetails({ fullName: '', email: '', phone: '' });
+    await expect(details.fullNameInput).toHaveValue('');
+    await expect(details.emailInput).toHaveValue('');
+    await expect(details.phoneInput).toHaveValue('');
+});
+
+When('I restore the {word} for customer {string}',
+    async ({ pageManager }, field: 'name' | 'email' | 'phone', id: string) => {
+        const details = pageManager.getPageBookingDetails();
+        const customer = customerById(id);
+        switch (field) {
+            case 'name': await details.fillFullName(customer.fullName); break;
+            case 'email': await details.fillEmail(customer.email); break;
+            case 'phone': await details.fillPhone(customer.phone); break;
+        }
+
+        // After the first failed submission, each edit revalidates the form immediately.
+        await expect(details.fieldError(field)).toHaveCount(0);
+        await expect(details.fieldInput(field)).toHaveAttribute('aria-invalid', 'false');
     }
 );
 

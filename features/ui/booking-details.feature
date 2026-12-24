@@ -134,3 +134,36 @@ Feature: Customer details validation
       | invalid calling code      | Slovenia       | +386 | +99931234567         | +99931234567   | Please enter a valid phone number. |
       | extension                 | Slovenia       | +386 | +38631234567 ext. 42 | +3863123456742 | Please enter a valid phone number. |
       | Slovenian number under UK | United Kingdom | +44  | 031234567            | 031234567      | Please enter a valid phone number. |
+
+  @AG-16 @P1 @negative @validation
+  Scenario: Correct several missing details
+    When I clear my full name, email and phone number
+    Then the booking consent checkbox is unchecked
+    And the customer details form has no validation errors
+    When I continue from customer details
+    Then the full name field has focus
+    And I remain on Details without reaching Payment
+    And the form shows exactly these validation errors
+      | name    | Enter a name between 2 and 100 characters. |
+      | email   | Enter a valid example email address.       |
+      | phone   | Please enter your phone number.            |
+      | consent | Tick the sample consent box to continue.   |
+
+    When I restore the name for customer "U1"
+    Then the form shows exactly these validation errors
+      | email   | Enter a valid example email address.       |
+      | phone   | Please enter your phone number.            |
+      | consent | Tick the sample consent box to continue.   |
+
+    When I restore the email for customer "U1"
+    Then the form shows exactly these validation errors
+      | phone   | Please enter your phone number.            |
+      | consent | Tick the sample consent box to continue.   |
+
+    When I restore the phone for customer "U1"
+    Then the only validation error for consent is "Tick the sample consent box to continue."
+    And the form shows the details for customer "U1"
+    When I accept the booking consent
+    Then the customer details form has no validation errors
+    When I continue from customer details
+    Then the payment step opens

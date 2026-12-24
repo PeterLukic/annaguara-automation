@@ -17,21 +17,24 @@ AG-08, AG-09 and AG-10 each save the verified service, duration, date, time rang
 time zone and expected price before leaving Appointment. Review checks those values
 and the independent U1 data. AG-08 and AG-09 check the chosen payment method.
 AG-10 checks that Details leads directly to Review and no payment method is offered.
-AG-12–15 share a Details background that selects a future paid S1 slot and enters U1.
+AG-12–16 share a Details background that selects a future paid S1 slot and enters U1.
 Each example starts fresh and stops on Details or at Payment. None creates a reservation.
 AG-15 exercises missing consent and recovery. AG-12–14 accept consent and vary one field.
+AG-16 clears all three contact fields and leaves consent unchecked before the first submission.
 
 ## Implementation status
 
 | Scope | Implemented | Remaining | Executed |
 |---|---|---|---|
 | P0 | 7/10 (70%) | AG-17, AG-19, AG-20 | 1/10 |
-| P1 | 3/13 (23.1%) | AG-03, AG-05–07, AG-11, AG-16, AG-18, AG-21, AG-39, AG-40 | 0/13 |
-| All customer booking cases | 10/23 (43.5%) | 13 | 1/23 |
+| P1 | 4/13 (30.8%) | AG-03, AG-05–07, AG-11, AG-18, AG-21, AG-39, AG-40 | 3/13 |
+| All customer booking cases | 11/23 (47.8%) | 12 | 4/23 |
 
-AG-15 is the only recorded PASS (1/23, 4.3%). The project owner reported a successful
-manual execution. The original run date, browser and build were not supplied. AG-12–14
-have no execution results. The next uncovered P0 is AG-17.
+The project owner reported that all 22 examples for AG-12–14 passed manually
+(8, 7 and 7 respectively), along with an earlier manual PASS for AG-15.
+That gives 4/23 case IDs with a recorded PASS (17.4%). Run dates, browsers and
+builds were not supplied. AG-16 is implemented and has not been executed.
+The next uncovered P0 is AG-17.
 
 ## Coverage matrix
 
@@ -53,10 +56,10 @@ Each ID counts once, including rows that need several examples.
 | AG-10 | P0 | booking-confirmation.feature | Request a free appointment without payment | Active S4, one available future slot and U1 with consent. Verify 45 min, Free, €0.00, direct navigation from Details to Review, the selected slot and customer, no payment controls, pending approval, a DEMO reference and the message that no payment record was created. | A `@AG-10` | — |
 | AG-11 | P1 | booking-confirmation.feature | Change a time after returning from review | Reach Review with U1 and two available times. Back preserves the selection. After a change, both summary and Review show the new time. | N | — |
 | AG-15 | P0 | booking-details.feature | Give consent after a blocked attempt to continue | Paid S1 with any available future start and valid U1 details. Submit with consent unchecked. Verify the sole consent error, retained contact fields and blocked navigation. Accept consent, verify errors clear and continue to Payment. | A `@AG-15` | PASS |
-| AG-12 | P1 | booking-details.feature | Validate the trimmed customer name | U1 with consent. Reject empty, spaces only and one letter. Check padded and unpadded one- and two-letter names. Accept 2 and 100 letters. Prevent character 101 and submit the retained 100. | A `@AG-12` | — |
-| AG-13 | P1 | booking-details.feature | Validate the email format and length | U1 with consent. Reject empty, missing @, missing domain and consecutive dots. Accept an ordinary address and 254 characters. Prevent character 255 and submit the valid 254-character prefix. | A `@AG-13` | — |
-| AG-14 | P1 | booking-details.feature | Match the phone number to the selected country | U1 with consent. Accept the SI number in national and international form. Reject empty, 123, an invalid calling code, an extension attempt and the SI national number with the UK selected. | A `@AG-14` | — |
-| AG-16 | P1 | booking-details.feature | Correct several missing details | A selected appointment with multiple empty fields. Focus the first invalid field and remove errors as the fields are corrected. | N | — |
+| AG-12 | P1 | booking-details.feature | Validate the trimmed customer name | U1 with consent. Reject empty, spaces only and one letter. Check padded and unpadded one- and two-letter names. Accept 2 and 100 letters. Prevent character 101 and submit the retained 100. | A `@AG-12` | PASS |
+| AG-13 | P1 | booking-details.feature | Validate the email format and length | U1 with consent. Reject empty, missing @, missing domain and consecutive dots. Accept an ordinary address and 254 characters. Prevent character 255 and submit the valid 254-character prefix. | A `@AG-13` | PASS |
+| AG-14 | P1 | booking-details.feature | Match the phone number to the selected country | U1 with consent. Accept the SI number in national and international form. Reject empty, 123, an invalid calling code, an extension attempt and the SI national number with the UK selected. | A `@AG-14` | PASS |
+| AG-16 | P1 | booking-details.feature | Correct several missing details | Future S1 slot. Submit empty contact fields without consent. Verify focus on Full name, four ordered errors and blocked navigation. Restore U1 one field at a time, verify remaining errors, accept consent and continue to Payment. | A `@AG-16` | — |
 | AG-17 | P0 | booking-capacity.feature | Charge per participant up to the remaining capacity | S2 with three places left. Quantities 1, 2 and 3 cost €20, €40 and €60. Prevent 0 and 4. | N | — |
 | AG-18 | P1 | booking-capacity.feature | Keep a flat group price and reset to one for an individual | S3 with at least three places, then S1. Keep €50 from one to three participants and allow just one for S1. | N | — |
 | AG-19 | P0 | booking-submission.feature | Recover when the last place is taken before confirmation | Controlled shared slot and a competing reservation at Review. Offer another appointment with no extra booking or charge. | N | — |
@@ -67,7 +70,7 @@ Each ID counts once, including rows that need several examples.
 
 ## Details validation examples
 
-`@validation` selects 22 independent examples across three case IDs. Each example
+`@validation` selects 23 independent examples across four case IDs. Each example
 uses the same valid U1 starting values and needs one available future S1 slot.
 The date and start time are selected dynamically. T1 is unnecessary.
 
@@ -76,8 +79,10 @@ The date and start time are selected dynamically. T1 is unnecessary.
 | AG-12 | 3 | 5 | Empty and whitespace-only input, 1 vs 2 letters with and without padding, 100 vs 101 characters |
 | AG-13 | 2 | 5 | Missing and malformed addresses, an ordinary valid address, 254 vs 255 characters |
 | AG-14 | 2 | 5 | Valid SI formats, missing number, short number, invalid code, extension and wrong country |
+| AG-16 | 0 | 1 | Four simultaneous errors, focus on Full name, live recovery and successful navigation to Payment |
 
-- **Rejected submissions** must show the exact English message inline and as the sole alert item. Only the affected field may be invalid. Details stays active and Payment must be absent. The empty phone message differs from the invalid-number message.
+- **Single-field errors** must show the exact English message inline and as the sole alert item. Only the affected field may be invalid. Details stays active and Payment must be absent. The empty phone message differs from the invalid-number message.
+- **AG-16 recovery** follows the validation lifecycle in `components/booking/booking-demo.tsx`. No errors appear before Continue. An invalid submission focuses the first invalid field. The summary and inline messages initially cover name, email, required phone and consent in that order. Each correction removes its message and clears its invalid state immediately, leaving 3, 2, 1 and finally 0 errors. Focus is triggered by an invalid submission, so the scenario checks it before any edits. After accepting consent the customer must still be on Details with no errors until Continue opens Payment.
 - **Name trimming** is checked through acceptance or rejection. The form holds the original spaces before submission. The application validates the trimmed length and does not promise to rewrite the displayed input.
 - **Length limits** use a shared outline with case and outcome tags on each Examples table. The final character is typed separately. At the limit the field accepts it. One beyond the limit is a negative input-prevention check. The test verifies `maxlength`, the exact retained prefix and no form error, then requires Payment for that valid prefix. The browser prevents submitting a raw 101-character name or 255-character email.
 - **Boundary emails** use a 63- or 64-character local part and a 190-character domain with labels of at most 63 characters. Both attempted addresses have valid syntax. Truncating the last letter of `.test` leaves a syntactically valid `.tes` suffix. No email is sent.
