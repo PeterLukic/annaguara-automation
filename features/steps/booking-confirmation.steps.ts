@@ -31,16 +31,28 @@ Then('the payment step opens', async ({ pageManager }) => {
     await expect(pageManager.getPageBookingPayment().title).toBeVisible();
 });
 
-When('I choose to pay by card', async ({ pageManager }) => {
+function paymentValue(method: string) {
+    if (method === 'Pay by card') return 'card';
+    if (method === 'Pay at appointment') return 'appointment';
+    throw new Error(`Unknown booking payment method "${method}"`);
+}
+
+When('I choose {string} as the payment method', async ({ pageManager }, method: string) => {
     const payment = pageManager.getPageBookingPayment();
-    await expect(payment.cardOption, 'This booking requires the simulated card option').toBeVisible();
-    await expect(payment.cardOption).toContainText('Pay by card');
-    await payment.selectPayByCard();
+    const byCard = paymentValue(method) === 'card';
+    const option = byCard ? payment.cardOption : payment.appointmentOption;
+    await expect(option, `This booking requires the "${method}" option`).toBeVisible();
+    await expect(option).toContainText(method);
+    if (byCard) {
+        await payment.selectPayByCard();
+    } else {
+        await payment.selectPayAtAppointment();
+    }
 });
 
-Then('the card payment option is selected', async ({ pageManager }) => {
+Then('{string} is the selected payment method', async ({ pageManager }, method: string) => {
     const payment = pageManager.getPageBookingPayment();
-    await expect(payment.selectedMethod).toHaveValue('card');
+    await expect(payment.selectedMethod).toHaveValue(paymentValue(method));
     await expect(payment.continueButton).toBeEnabled();
 });
 
@@ -92,6 +104,23 @@ Then('the simulated card payment succeeds', async ({ pageManager }) => {
     await expect(review.confirmationMessage).toContainText(
         'The simulated card payment succeeded, so this example reservation was confirmed automatically.'
     );
+});
+
+Then('my reservation is pending approval', async ({ pageManager }) => {
+    const review = pageManager.getPageBookingReview();
+    await expect(review.pendingTitle).toBeVisible();
+    await expect(review.reservationStatus).toHaveText('Pending');
+    await expect(review.confirmationMessage).toBeVisible();
+    await expect(review.confirmationMessage).toContainText(
+        'This example reservation is waiting for administrator confirmation.'
+    );
+});
+
+Then('the payment of {string} remains due at the appointment', async ({ pageManager }, amount: string) => {
+    const review = pageManager.getPageBookingReview();
+    await expect(review.confirmationMessage).toContainText('Payment remains due at the appointment');
+    await expect(review.paymentMethod).toHaveText('Pay at appointment');
+    await expect(review.totalPrice).toHaveText(amount);
 });
 
 Then('I receive a booking reference', async ({ pageManager }) => {
