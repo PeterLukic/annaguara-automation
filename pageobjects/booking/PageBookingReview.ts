@@ -9,6 +9,9 @@ export class PageBookingReview {
     readonly email: Locator;
     readonly phone: Locator;
     readonly totalPrice: Locator;
+    readonly pricePerParticipant: Locator;
+    readonly freePriceSummary: Locator;
+    readonly freeLabel: Locator;
     readonly paymentMethod: Locator;
     readonly policyToggle: Locator;
     readonly backButton: Locator;
@@ -35,6 +38,10 @@ export class PageBookingReview {
         this.email = valueFor(/^(Email address|E-poštni naslov)$/);
         this.phone = valueFor(/^(Telephone number|Telefonska številka)$/);
         this.totalPrice = valueFor(/^(Total price|Skupna cena)$/);
+        this.pricePerParticipant = valueFor(/^(Price per participant|Cena na osebo)$/);
+        // Free group bookings use a notice instead of the paid booking's definition list.
+        this.freePriceSummary = article.locator('p').filter({ hasText: /^(Total price|Skupna cena)\s/ });
+        this.freeLabel = this.freePriceSummary.locator(':scope > strong');
         this.paymentMethod = valueFor(/^(Payment method|Način plačila)$/);
         this.policyToggle = article.locator('details > summary');
         this.backButton = article.getByRole('button', { name: /^(Back|Nazaj)$/ });

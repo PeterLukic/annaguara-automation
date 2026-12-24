@@ -2,6 +2,7 @@ import { Page, Locator } from '@playwright/test';
 
 export class PageBooking {
     readonly page: Page;
+    readonly progressSteps: Locator;
 
     // Appointment Summary Locators
     readonly appointmentSummary: Locator;
@@ -9,10 +10,14 @@ export class PageBooking {
     readonly serviceName: Locator;
     readonly serviceDuration: Locator;
     readonly appointmentDateTime: Locator;
+    readonly pricePerParticipant: Locator;
     readonly totalPrice: Locator;
 
     constructor(page: Page) {
         this.page = page;
+        this.progressSteps = page.getByRole('list', {
+            name: /^(Booking preview steps|Koraki predogleda rezervacije)$/
+        }).getByRole('listitem');
 
         this.appointmentSummary = page.locator('aside').filter({
             has: page.getByRole('heading', {
@@ -34,6 +39,10 @@ export class PageBooking {
         this.appointmentDateTime =
             this.appointmentSummary.locator('dl > div').nth(1)
                 .locator('dd');
+
+        this.pricePerParticipant = this.appointmentSummary.locator('dt')
+            .filter({ hasText: /^(Price per participant|Cena na osebo)$/ })
+            .locator('xpath=following-sibling::dd[1]');
 
         this.totalPrice =
             this.appointmentSummary.locator('[aria-live="polite"] strong');

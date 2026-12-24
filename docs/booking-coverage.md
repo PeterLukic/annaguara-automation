@@ -13,20 +13,20 @@ no complete booking case. AG-01 reuses its Given. The other scenarios start inde
 
 The custom fixtures supply a fresh `PageManager` and `bookingState` per scenario.
 The manager exposes Home, the booking summary, Appointment, Details, Payment and Review.
-AG-08 and AG-09 reuse the appointment steps. Each scenario saves the verified service,
-duration, date, time range, time zone and expected price before leaving Appointment.
-Review checks those values, the independent U1 data and the chosen payment method
-before the customer confirms the booking.
+AG-08, AG-09 and AG-10 each save the verified service, duration, date, time range,
+time zone and expected price before leaving Appointment. Review checks those values
+and the independent U1 data. AG-08 and AG-09 check the chosen payment method.
+AG-10 checks that Details leads directly to Review and no payment method is offered.
 
 ## Implementation status
 
 | Scope | Implemented | Remaining | Executed |
 |---|---|---|---|
-| P0 | 5/10 (50%) | AG-10, AG-15, AG-17, AG-19, AG-20 | 0/10 |
+| P0 | 6/10 (60%) | AG-15, AG-17, AG-19, AG-20 | 0/10 |
 | P1 | 0/13 (0%) | AG-03, AG-05–07, AG-11–14, AG-16, AG-18, AG-21, AG-39, AG-40 | 0/13 |
-| All customer booking cases | 5/23 (21.7%) | 18 | 0/23 |
+| All customer booking cases | 6/23 (26.1%) | 17 | 0/23 |
 
-No run results have been recorded. The next uncovered P0 is AG-10.
+No run results have been recorded. The next uncovered P0 is AG-15.
 
 ## Coverage matrix
 
@@ -45,7 +45,7 @@ Each ID counts once, including rows that need several examples.
 | AG-07 | P1 | booking-appointment.feature | Explain when no appointments or services are available | S6 via a service link, then a separate empty active catalogue. Each shows a clear empty state and prevents booking. | N | — |
 | AG-08 | P0 | booking-confirmation.feature | Confirm a paid appointment by simulated card | Fresh S1, T1, U1 with consent and simulated card enabled. Review service, 45 min, chosen date, 10:30–11:15, name, email, phone, Pay by card and €45.00. Verify automatic confirmation, payment success message and a DEMO reference. | A `@AG-08` | — |
 | AG-09 | P0 | booking-confirmation.feature | Request an appointment and pay on arrival | Fresh S1, T1, U1 with consent and Pay at appointment enabled. Review the service, 45 min, chosen date, 10:30–11:15, customer details, method and €45.00. Verify pending approval, payment due at the appointment and a DEMO reference. | A `@AG-09` | — |
-| AG-10 | P0 | booking-confirmation.feature | Request a free appointment without payment | S4, a free slot and U1. Skip Payment, review a free booking, then verify pending approval and no payment record. | N | — |
+| AG-10 | P0 | booking-confirmation.feature | Request a free appointment without payment | Active S4, one available future slot and U1 with consent. Verify 45 min, Free, €0.00, direct navigation from Details to Review, the selected slot and customer, no payment controls, pending approval, a DEMO reference and the message that no payment record was created. | A `@AG-10` | — |
 | AG-11 | P1 | booking-confirmation.feature | Change a time after returning from review | Reach Review with U1 and two available times. Back preserves the selection. After a change, both summary and Review show the new time. | N | — |
 | AG-15 | P0 | booking-details.feature | Give consent after a blocked attempt to continue | Bookable paid slot and U1 with consent initially off. Show an error and stay on Details, then allow continuation after consent. | N | — |
 | AG-12 | P1 | booking-details.feature | Validate the trimmed customer name | Valid other fields. Try 1, 2, 100, 101 characters and whitespace. Accept 2–100, block or cap the rest. | N | — |
@@ -69,6 +69,9 @@ Each ID counts once, including rows that need several examples.
 - **U1** in [booking-customers.json](../testData/booking-customers.json) is Ana Test, `ana.qa+01@example.com`, Slovenia (SI), `+38631234567`, consent on, for simulation only. Review displays `+386 31 234 567`. **U2** varies one field at a time for AG-12–15. Use separate examples for boundary values. AG-16 intentionally varies multiple fields. The built-in example button supplies different details.
 - **AG-08 payment evidence** comes from the customer-facing success message, confirmed heading and status, and a booking reference matching `DEMO-` followed by digits. The customer screen does not expose a separate payment ledger status. This scenario does not establish payment persistence or uniqueness.
 - **AG-09 payment evidence** comes from the message that payment remains due at the appointment, the Pay at appointment method and the €45.00 total on the confirmation screen. The pending heading and status establish approval state separately. The customer UI does not expose a payment ledger or the amount collected, so the scenario cannot independently verify that €0.00 was collected.
-- **S2** requires five places, two occupied, €20 per participant. **S3** requires five places at €50 per booking. The local demo defaults are 10 and 15 places respectively. Prepare the required states independently. **S4** is an active free group with a slot. **S6** is active with no slots. **S7** needs a long EN/SL name and no custom icon.
+- **S4** is `group-meditation`, Group meditation / Skupinska meditacija, active, 45 minutes, €0.00 per participant, capacity 12. The local demo seeds a slot five days after its seed date with three pending participants, leaving nine places initially. Availability at execution is unverified. AG-10 selects a future date with any open slot across the available months. It does not require T1 or a particular start time.
+- **AG-10 prerequisites** require the S4 booking card and at least one future slot with a place left. The app hides services without bookable slots. A missing card or unavailable future slot stops the scenario without substituting a paid service. The source supplies S4, so there is no known missing seed prerequisite or recorded execution result.
+- **AG-10 payment evidence** includes the three-step progress list, the Free label, €0.00 per participant and total, and the no-payment notice on Review and confirmation. The confirmation explicitly states that no payment record was created. The customer UI cannot independently establish whether a record exists in the underlying payment ledger.
+- **S2** requires five places, two occupied, €20 per participant. **S3** requires five places at €50 per booking. The local demo defaults are 10 and 15 places respectively. Prepare the required states independently. **S6** is active with no slots. **S7** needs a long EN/SL name and no custom icon.
 - Prepare payment combinations, the empty catalogue and shared capacity outside these tests. The demo holds state in memory and refresh resets changes. For AG-19–20 confirm support for shared state and a way to observe reservation and payment counts. A confirmation heading alone cannot prove uniqueness. Do not use admin steps.
-- Remaining confirmation gaps include free bookings without Payment and editing a selection from Review. Other gaps include service-specific links, empty and error states, capacity, and duplicate submissions. Use Scenario Outlines for independent input, payment and viewport examples.
+- Editing a selection from Review remains uncovered. Other gaps include service-specific links, empty and error states, capacity, and duplicate submissions. Use Scenario Outlines for independent input, payment and viewport examples.

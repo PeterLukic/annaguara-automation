@@ -101,7 +101,7 @@ export class PageBookingAppointment {
         await this.availableDates.first().click();
     }
 
-    async selectFutureDateWithTime(requiredTime: string): Promise<boolean> {
+    async selectFutureDateWithTime(requiredTime?: string): Promise<boolean> {
         await this.calendarMonth.waitFor();
         // The calendar opens on the studio's current month. Skip today and earlier days.
         let dates = this.availableDates.and(this.page.locator('button[aria-current="date"] ~ button'));
@@ -113,6 +113,11 @@ export class PageBookingAppointment {
                 // The pressed date and its time options render together.
                 await date.and(this.selectedDate).waitFor();
                 const labels = await this.availableTimes.allInnerTexts();
+                // S4 only needs one open slot. T1 still requires a specific start and another option.
+                if (requiredTime === undefined) {
+                    if (labels.length > 0) return true;
+                    continue;
+                }
                 const starts = new Set(labels.map(label => label.trim().split(/\s+/)[0]));
                 if (starts.has(requiredTime) && starts.size >= 2) {
                     return true;
@@ -139,6 +144,18 @@ export class PageBookingAppointment {
     }
 
     // Time Actions
+    async getSelectedGroupTime(): Promise<{ range: string; minutes: number }> {
+        // Group labels show a time range and zone followed by the remaining capacity.
+        const label = (await this.selectedTime.innerText()).trim();
+        const slot = label.match(/^(\d{2}):(\d{2}) – (\d{2}):(\d{2}) \(CES?T\)/);
+        if (!slot) throw new Error(`Unexpected group time range in "${label}"`);
+
+        const [range, startHour, startMinute, endHour, endMinute] = slot;
+        const start = Number(startHour) * 60 + Number(startMinute);
+        const end = Number(endHour) * 60 + Number(endMinute);
+        return { range, minutes: end - start };
+    }
+
     async selectFirstAvailableTime(): Promise<void> {
         await this.availableTimes.first().click();
     }

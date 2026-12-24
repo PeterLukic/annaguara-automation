@@ -56,3 +56,28 @@ Feature: Booking confirmation
     Then my reservation is pending approval
     And the payment of "€45.00" remains due at the appointment
     And I receive a booking reference
+
+  @AG-10 @P0 @smoke @positive
+  Scenario: Request a free appointment without payment
+    Given I open the English booking page
+    When I select the service "Group meditation"
+    Then the selected group service "Group meditation" is free and lasts 45 minutes
+    When I choose an available group appointment on a future date
+    Then the summary shows the selected group appointment as free
+    And I can continue to details
+    When I continue to details
+    Then the customer details step opens
+
+    When I enter the details for customer "U1"
+    And I accept the booking consent
+    And I continue from customer details
+    Then I go directly from Details to Review without a Payment step
+    And the review shows the selected appointment and total price
+    And the review shows the details for customer "U1"
+    And no payment is required and no payment method is offered
+
+    When I confirm the simulated booking
+    Then my reservation is pending approval
+    And I receive a booking reference
+    And no payment is required and no payment method is offered
+    And the confirmation states that no payment record was created
