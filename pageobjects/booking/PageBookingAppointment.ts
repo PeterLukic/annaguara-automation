@@ -1,4 +1,10 @@
-import { Page, Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+function remainingPlaces(label: string): number {
+    const match = label.trim().match(/\b(\d+) places? remaining\.$/);
+    if (!match) throw new Error(`Group appointment has no remaining-place count: "${label}"`);
+    return Number(match[1]);
+}
 
 export class PageBookingAppointment {
     readonly page: Page;
@@ -101,7 +107,7 @@ export class PageBookingAppointment {
         await this.availableDates.first().click();
     }
 
-    async selectFutureDateWithTime(requiredTime?: string): Promise<boolean> {
+    private async *futureDates() {
         await this.calendarMonth.waitFor();
         // The calendar opens on the studio's current month. Skip today and earlier days.
         let dates = this.availableDates.and(this.page.locator('button[aria-current="date"] ~ button'));
@@ -112,25 +118,64 @@ export class PageBookingAppointment {
                 await date.click();
                 // The pressed date and its time options render together.
                 await date.and(this.selectedDate).waitFor();
-                const labels = await this.availableTimes.allInnerTexts();
-                // S4 only needs one open slot. T1 still requires a specific start and another option.
-                if (requiredTime === undefined) {
-                    if (labels.length > 0) return true;
-                    continue;
-                }
-                const starts = new Set(labels.map(label => label.trim().split(/\s+/)[0]));
-                if (starts.has(requiredTime) && starts.size >= 2) {
-                    return true;
-                }
+                yield { month, date };
             }
 
             if (await this.nextMonthButton.isDisabled()) {
-                return false;
+                return;
             }
             await this.clickNextMonth();
             await this.calendarMonth.filter({ hasNotText: month }).waitFor();
             dates = this.availableDates;
         }
+    }
+
+    async selectFutureDateWithTime(requiredTime?: string): Promise<boolean> {
+        for await (const _date of this.futureDates()) {
+            const labels = await this.availableTimes.allInnerTexts();
+            if (requiredTime === undefined) {
+                if (labels.length > 0) return true;
+            } else {
+                const starts = new Set(labels.map(label => label.trim().split(/\s+/)[0]));
+                if (starts.has(requiredTime) && starts.size >= 2) return true;
+            }
+        }
+        return false;
+    }
+
+    async selectGroupSlot(minimum: number, preferred: number, preparedSlotId?: string): Promise<number> {
+        let fallback: { month: string; day: number; start: string } | undefined;
+        for await (const { month, date } of this.futureDates()) {
+            for (const option of await this.availableTimes.all()) {
+                if (preparedSlotId && await option.getByRole('radio').getAttribute('value') !== preparedSlotId) continue;
+
+                const label = await option.innerText();
+                const count = remainingPlaces(label);
+                if (count === preferred) {
+                    await option.click();
+                    return remainingPlaces(await this.selectedTime.innerText());
+                }
+                if (!preparedSlotId && !fallback && count >= minimum) {
+                    fallback = { month, day: Number(await date.innerText()), start: label.trim().split(/\s+/)[0] };
+                }
+            }
+        }
+
+        if (!fallback) {
+            throw new Error(preparedSlotId
+                ? `Missing S2 precondition: expected future slot "${preparedSlotId}" with ${preferred} remaining places.`
+                : `No future group appointment has at least ${minimum} remaining places.`);
+        }
+
+        // A later date or month could have the preferred capacity. Revisit the fallback only after the scan.
+        while (await this.calendarMonth.innerText() !== fallback.month) {
+            const month = await this.calendarMonth.innerText();
+            await this.clickPreviousMonth();
+            await this.calendarMonth.filter({ hasNotText: month }).waitFor();
+        }
+        await this.selectDate(fallback.day);
+        await this.availableTimes.filter({ hasText: new RegExp(`^${fallback.start}\\s`) }).click();
+        return remainingPlaces(await this.selectedTime.innerText());
     }
 
     async getSelectedDate(): Promise<string> {

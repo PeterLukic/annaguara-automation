@@ -11,6 +11,7 @@ export class PageBooking {
     readonly serviceDuration: Locator;
     readonly appointmentDateTime: Locator;
     readonly pricePerParticipant: Locator;
+    readonly participantCount: Locator;
     readonly totalPrice: Locator;
 
     constructor(page: Page) {
@@ -42,6 +43,10 @@ export class PageBooking {
 
         this.pricePerParticipant = this.appointmentSummary.locator('dt')
             .filter({ hasText: /^(Price per participant|Cena na osebo)$/ })
+            .locator('xpath=following-sibling::dd[1]');
+
+        this.participantCount = this.appointmentSummary.locator('dt')
+            .filter({ hasText: /^(Number of children|Number of participants|Število otrok|Število udeležencev)$/ })
             .locator('xpath=following-sibling::dd[1]');
 
         this.totalPrice =
