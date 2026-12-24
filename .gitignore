@@ -1,0 +1,22 @@
+# Node.js and TypeScript
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+
+# Playwright and playwright-bdd
+.features-gen/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+storageState*.json
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# System files
+.DS_Store
+Thumbs.db
