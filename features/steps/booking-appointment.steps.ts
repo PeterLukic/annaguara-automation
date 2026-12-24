@@ -27,8 +27,8 @@ Then('I see the first booking step with service cards and the appointment summar
     await expect(pageBooking(pageManager).appointmentSummaryTitle).toHaveText('Appointment summary');
 });
 
-Given('I open the English booking page', async ({ pageManager }) => {
-    await pageManager.getPageBookingAppointment().goto(data.ui.url);
+Given('I open the English booking page', async ({ pageManager }: FixtureContext) => {
+    await pageBookingAppointment(pageManager).goto(data.ui.url);
 });
 
 When('I select the service {string}', async ({ pageManager }, service: string) => {
@@ -49,18 +49,18 @@ Then('the only selected card and the summary show {string} for {int} minutes at 
     }
 );
 
-Then('I cannot continue to details', async ({ pageManager }) => {
+Then('I cannot continue to details', async ({ pageManager }: FixtureContext) => {
     await expect(pageManager.getPageBookingAppointment().continueButton).toBeDisabled();
 });
 
-When('I choose a future date offering {string} and another start time', async ({ pageManager }, time: string) => {
+When('I choose a future date offering {string} and another start time', async ({ pageManager }: FixtureContext, time: string) => {
     const found = await pageBookingAppointment(pageManager).selectFutureDateWithTime(time);
     if (!found) {
         throw new Error(`Missing T1 precondition: no future date offers ${time} and another start time for this service.`);
     }
 });
 
-Then('no appointment time is selected', async ({ pageManager }) => {
+Then('no appointment time is selected', async ({ pageManager }: FixtureContext) => {
     await expect(pageBookingAppointment(pageManager).selectedDate).toBeVisible();
     await expect(pageBookingAppointment(pageManager).selectedTime).toHaveCount(0);
     await expect(pageManager.getPageBooking().appointmentDateTime).toHaveText(
@@ -68,7 +68,7 @@ Then('no appointment time is selected', async ({ pageManager }) => {
     );
 });
 
-When('I select the appointment time {string}', async ({ pageManager }, time: string) => {
+When('I select the appointment time {string}', async ({ pageManager }: FixtureContext, time: string) => {
     await pageManager.getPageBookingAppointment().selectTime(time);
 });
 
@@ -87,7 +87,7 @@ Then('the summary shows the selected date from {string} to {string} for {string}
     }
 );
 
-Then('I can continue to details', async ({ pageManager }) => {
+Then('I can continue to details', async ({ pageManager }: FixtureContext) => {
     await expect(pageManager.getPageBookingAppointment().continueButton).toBeEnabled();
 });
 
@@ -95,6 +95,6 @@ When('I continue to details', async ({ pageManager }) => {
     await pageManager.getPageBookingAppointment().clickContinue();
 });
 
-Then('the customer details step opens', async ({ pageManager }) => {
+Then('the customer details step opens', async ({ pageManager }: FixtureContext) => {
     await expect(pageManager.getPageBookingDetails().title).toBeVisible();
 });
