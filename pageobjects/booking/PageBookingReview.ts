@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 export class PageBookingReview {
     readonly title: Locator;
     readonly serviceName: Locator;
+    readonly serviceDuration: Locator;
     readonly appointmentDateTime: Locator;
     readonly fullName: Locator;
     readonly email: Locator;
@@ -14,6 +15,9 @@ export class PageBookingReview {
     readonly confirmButton: Locator;
     readonly confirmedTitle: Locator;
     readonly pendingTitle: Locator;
+    readonly confirmationMessage: Locator;
+    readonly reservationStatus: Locator;
+    readonly bookingReference: Locator;
 
     constructor(readonly page: Page) {
         const article = page.locator('main article');
@@ -25,6 +29,7 @@ export class PageBookingReview {
             name: /^(Review your appointment|Preglejte rezervacijo)$/
         });
         this.serviceName = valueFor(/^(Service|Storitev)$/);
+        this.serviceDuration = this.serviceName.locator('xpath=following-sibling::dd[1]');
         this.appointmentDateTime = valueFor(/^(Date and time|Datum in ura)$/);
         this.fullName = valueFor(/^(Full name|Ime in priimek)$/);
         this.email = valueFor(/^(Email address|E-poštni naslov)$/);
@@ -42,6 +47,11 @@ export class PageBookingReview {
         this.pendingTitle = article.getByRole('heading', {
             name: /^(Reservation pending confirmation|Rezervacija čaka na potrditev)$/
         });
+        this.confirmationMessage = article.locator('h2 + p');
+        this.reservationStatus = article.locator('p')
+            .filter({ hasText: /^(Reservation status|Stanje rezervacije):/ }).locator('span');
+        this.bookingReference = article.locator('p')
+            .filter({ hasText: /^(Booking reference|Številka rezervacije)\s/ }).locator('strong');
     }
 
     async togglePaymentPolicy(): Promise<void> {

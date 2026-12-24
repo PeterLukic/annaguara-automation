@@ -1,0 +1,30 @@
+@ui @booking @confirmation @regression
+Feature: Booking confirmation
+
+  @AG-08 @P0 @smoke @positive
+  Scenario: Confirm a paid appointment by simulated card
+    Given I open the English booking page
+    When I select the service "Relaxation and harmony"
+    Then the only selected card and the summary show "Relaxation and harmony" for 45 minutes at "€45.00"
+    When I choose a future date offering "10:30" and another start time
+    And I select the appointment time "10:30"
+    Then the summary shows the selected date from "10:30" to "11:15" for "€45.00"
+    And I can continue to details
+    When I continue to details
+    Then the customer details step opens
+
+    When I enter the details for customer "U1"
+    And I accept the booking consent
+    And I continue from customer details
+    Then the payment step opens
+    When I choose to pay by card
+    Then the card payment option is selected
+
+    When I continue to review
+    Then the review shows the selected appointment and total price
+    And the review shows the details for customer "U1"
+    And the review shows "Pay by card" as the payment method
+    When I confirm the simulated booking
+    Then my reservation is automatically confirmed
+    And the simulated card payment succeeds
+    And I receive a booking reference

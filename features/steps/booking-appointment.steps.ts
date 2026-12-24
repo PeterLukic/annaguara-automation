@@ -29,7 +29,7 @@ When('I select the service {string}', async ({ pageManager }, service: string) =
 });
 
 Then('the only selected card and the summary show {string} for {int} minutes at {string}',
-    async ({ pageManager }, service: string, minutes: number, price: string) => {
+    async ({ pageManager, bookingState }, service: string, minutes: number, price: string) => {
         const appointment = pageManager.getPageBookingAppointment();
         const booking = pageManager.getPageBooking();
 
@@ -40,6 +40,7 @@ Then('the only selected card and the summary show {string} for {int} minutes at 
         await expect(booking.serviceName).toHaveText(service);
         await expect(booking.serviceDuration).toHaveText(`${minutes} min`);
         await expect(booking.totalPrice).toHaveText(price);
+        bookingState.service = { name: service, minutes };
     }
 );
 
@@ -69,7 +70,7 @@ When('I select the appointment time {string}', async ({ pageManager }, time: str
 });
 
 Then('the summary shows the selected date from {string} to {string} for {string}',
-    async ({ pageManager }, start: string, end: string, price: string) => {
+    async ({ pageManager, bookingState }, start: string, end: string, price: string) => {
         const appointment = pageManager.getPageBookingAppointment();
         const booking = pageManager.getPageBooking();
         const date = await appointment.getSelectedDate();
@@ -79,6 +80,8 @@ Then('the summary shows the selected date from {string} to {string} for {string}
             new RegExp(`^${date}\\s*${start} – ${end} \\(CES?T\\)$`)
         );
         await expect(booking.totalPrice).toHaveText(price);
+        // Keep the verified calendar date, time range and time zone before leaving Appointment.
+        bookingState.appointment = { dateTime: await booking.getAppointmentDateTime(), price };
     }
 );
 
