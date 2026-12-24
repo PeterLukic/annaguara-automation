@@ -1,4 +1,4 @@
-import { Page } from 'playwright';
+import { Page } from '@playwright/test';
 import { PageHome } from './PageHome';
 import { PageBooking } from './PageBooking';
 import { PageBookingAppointment } from './booking/PageBookingAppointment';
@@ -7,45 +7,19 @@ import { PageBookingPayment } from './booking/PageBookingPayment';
 import { PageBookingReview } from './booking/PageBookingReview';
 
 export class PageManager {
-    private readonly page: Page;
-    private readonly pageHome: PageHome;
-    private readonly pageBooking: PageBooking;
-    private readonly pageBookingAppointment: PageBookingAppointment;
-    private readonly pageBookingDetails: PageBookingDetails;
-    private readonly pageBookingPayment: PageBookingPayment;
-    private readonly pageBookingReview: PageBookingReview;
+    readonly home: PageHome;
+    readonly booking: PageBooking;
+    readonly bookingAppointment: PageBookingAppointment;
+    readonly bookingDetails: PageBookingDetails;
+    readonly bookingPayment: PageBookingPayment;
+    readonly bookingReview: PageBookingReview;
 
     constructor(page: Page) {
-        this.page = page;
-        this.pageHome = new PageHome(page);
-        this.pageBooking = new PageBooking(page);
-        this.pageBookingAppointment = new PageBookingAppointment(page);
-        this.pageBookingDetails = new PageBookingDetails(page);
-        this.pageBookingPayment = new PageBookingPayment(page);
-        this.pageBookingReview = new PageBookingReview(page);
-    }
-
-    getPageHome(): PageHome {
-        return this.pageHome;
-    }
-
-    getPageBooking(): PageBooking {
-        return this.pageBooking;
-    }
-
-    getPageBookingAppointment(): PageBookingAppointment {
-        return this.pageBookingAppointment;
-    }
-
-    getPageBookingDetails(): PageBookingDetails {
-        return this.pageBookingDetails;
-    }
-
-    getPageBookingPayment(): PageBookingPayment {
-        return this.pageBookingPayment;
-    }
-
-    getPageBookingReview(): PageBookingReview {
-        return this.pageBookingReview;
+        this.home = new PageHome(page);
+        this.booking = new PageBooking(page);
+        this.bookingAppointment = new PageBookingAppointment(page);
+        this.bookingDetails = new PageBookingDetails(page);
+        this.bookingPayment = new PageBookingPayment(page);
+        this.bookingReview = new PageBookingReview(page);
     }
 }
