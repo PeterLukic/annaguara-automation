@@ -1,20 +1,18 @@
-import { Page, Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export class PageHome {
-    // Locators
     readonly page: Page;
+    readonly englishHeading: Locator;
     readonly bookAppointmentLink: Locator;
 
     constructor(page: Page) {
         this.page = page;
+        this.englishHeading = page.getByRole('heading', { name: 'From Action to Harmony', exact: true });
         this.bookAppointmentLink = page.getByRole('main').getByRole('link', {
             name: 'Book an appointment', exact: true
         });
     }
 
-    /**
-     * Navigate to the home page
-    */
     async goto(url: string): Promise<void> {
         await this.page.goto(url);
     }

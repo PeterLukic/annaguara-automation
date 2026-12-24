@@ -1,24 +1,29 @@
 import { expect } from '@playwright/test';
-import { Given, When, Then } from '../support/fixtures';
+import { Given, When, Then, type FixtureContext } from '../support/fixtures';
+import type { PageManager } from '../../pageobjects/PageManager';
+import type { PageBookingAppointment } from '../../pageobjects/booking/PageBookingAppointment';
+import type { PageBooking } from '../../pageobjects/PageBooking';
+import type { PageBookingDetails } from '../../pageobjects/booking/PageBookingDetails';
+import type { PageHome } from '../../pageobjects/PageHome';
 import data from '../../utils/data.json';
-import { PageManager } from '../../pageobjects/PageManager';
-import { PageBooking } from '../../pageobjects/PageBooking';
-import { PageBookingAppointment } from '../../pageobjects/booking/PageBookingAppointment';
-import { PageHome } from '../../pageobjects/PageHome';
 
-type FixtureContext = {
-    pageManager: PageManager;
-};
+const pageBookingAppointment = (pageManager: PageManager): PageBookingAppointment =>
+    pageManager.getPageBookingAppointment();
 
-const pageBookingAppointment = (pageManager: PageManager): PageBookingAppointment => pageManager.getPageBookingAppointment();
-const pageBooking = (pageManager: PageManager): PageBooking => pageManager.getPageBooking();
-const pageHome = (pageManager: PageManager): PageHome => pageManager.getPageHome();
+const pageBooking = (pageManager: PageManager): PageBooking =>
+    pageManager.getPageBooking();
+
+const pageBookingDetails = (pageManager: PageManager): PageBookingDetails =>
+    pageManager.getPageBookingDetails();
+
+const pageHome = (pageManager: PageManager): PageHome =>
+    pageManager.getPageHome();
 
 When('I follow the Book an appointment link on the home page', async ({ pageManager }: FixtureContext) => {
     await pageHome(pageManager).clickBookAppointment();
 });
 
-Then('I see the first booking step with service cards and the appointment summary', async ({ pageManager }) => {
+Then('I see the first booking step with service cards and the appointment summary', async ({ pageManager }: FixtureContext) => {
     await expect(pageBookingAppointment(pageManager).page).toHaveURL(`${data.ui.url}/booking`);
     await expect(pageBookingAppointment(pageManager).currentStep).toHaveText(/^1\.\s*Appointment$/);
     await expect(pageBookingAppointment(pageManager).appointmentTitle).toBeVisible();
@@ -31,13 +36,13 @@ Given('I open the English booking page', async ({ pageManager }: FixtureContext)
     await pageBookingAppointment(pageManager).goto(data.ui.url);
 });
 
-When('I select the service {string}', async ({ pageManager }, service: string) => {
+When('I select the service {string}', async ({ pageManager }: FixtureContext, service: string) => {
     await expect(pageBookingAppointment(pageManager).serviceCard(service), `Required service card: ${service}`).toBeVisible();
     await pageBookingAppointment(pageManager).selectService(service);
 });
 
 Then('the only selected card and the summary show {string} for {int} minutes at {string}',
-    async ({ pageManager, bookingState }, service: string, minutes: number, price: string) => {
+    async ({ pageManager, bookingState }: FixtureContext, service: string, minutes: number, price: string) => {
         await expect(pageBookingAppointment(pageManager).selectedService).toHaveCount(1);
         await expect(pageBookingAppointment(pageManager).selectedService).toHaveAccessibleName(
             `${service} Duration ${minutes} min Price ${price}`
@@ -50,7 +55,7 @@ Then('the only selected card and the summary show {string} for {int} minutes at 
 );
 
 Then('I cannot continue to details', async ({ pageManager }: FixtureContext) => {
-    await expect(pageManager.getPageBookingAppointment().continueButton).toBeDisabled();
+    await expect(pageBookingAppointment(pageManager).continueButton).toBeDisabled();
 });
 
 When('I choose a future date offering {string} and another start time', async ({ pageManager }: FixtureContext, time: string) => {
@@ -63,18 +68,17 @@ When('I choose a future date offering {string} and another start time', async ({
 Then('no appointment time is selected', async ({ pageManager }: FixtureContext) => {
     await expect(pageBookingAppointment(pageManager).selectedDate).toBeVisible();
     await expect(pageBookingAppointment(pageManager).selectedTime).toHaveCount(0);
-    await expect(pageManager.getPageBooking().appointmentDateTime).toHaveText(
+    await expect(pageBooking(pageManager).appointmentDateTime).toHaveText(
         `${await pageBookingAppointment(pageManager).getSelectedDate()} Choose a time`, { useInnerText: true }
     );
 });
 
 When('I select the appointment time {string}', async ({ pageManager }: FixtureContext, time: string) => {
-    await pageManager.getPageBookingAppointment().selectTime(time);
+    await pageBookingAppointment(pageManager).selectTime(time);
 });
 
 Then('the summary shows the selected date from {string} to {string} for {string}',
-    async ({ pageManager, bookingState }, start: string, end: string, price: string) => {
-       
+    async ({ pageManager, bookingState }: FixtureContext, start: string, end: string, price: string) => {
         const date = await pageBookingAppointment(pageManager).getSelectedDate();
 
         await expect(pageBookingAppointment(pageManager).selectedTime).toHaveText(new RegExp(`^${start} \\(CES?T\\)$`));
@@ -88,13 +92,13 @@ Then('the summary shows the selected date from {string} to {string} for {string}
 );
 
 Then('I can continue to details', async ({ pageManager }: FixtureContext) => {
-    await expect(pageManager.getPageBookingAppointment().continueButton).toBeEnabled();
+    await expect(pageBookingAppointment(pageManager).continueButton).toBeEnabled();
 });
 
-When('I continue to details', async ({ pageManager }) => {
-    await pageManager.getPageBookingAppointment().clickContinue();
+When('I continue to details', async ({ pageManager }: FixtureContext) => {
+    await pageBookingAppointment(pageManager).clickContinue();
 });
 
 Then('the customer details step opens', async ({ pageManager }: FixtureContext) => {
-    await expect(pageManager.getPageBookingDetails().title).toBeVisible();
+    await expect(pageBookingDetails(pageManager).title).toBeVisible();
 });
