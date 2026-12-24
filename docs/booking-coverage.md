@@ -24,18 +24,19 @@ AG-16 clears all three contact fields and leaves consent unchecked before the fi
 
 ## Implementation status
 
-| Scope | Case IDs with scenarios written | Implemented with prerequisites available | Blocked by seed | Unimplemented | Owner-reported pass before AG-17 |
+| Scope | Case IDs with scenarios written | Implemented with prerequisites available | Blocked by seed | Unimplemented | Owner-reported case PASS |
 |---|---:|---:|---:|---:|---:|
 | P0 | 8/10 (80%) | 7/10 (70%) | 1 | 2 | 7/10 |
-| P1 | 4/13 (30.8%) | 4/13 (30.8%) | 0 | 9 | 4/13 |
-| All booking cases | 12/23 (52.2%) | 11/23 (47.8%) | 1 | 11 | 11/23 (47.8%) |
+| P1 | 5/13 (38.5%) | 5/13 (38.5%) | 0 | 8 | 4/13 |
+| All booking cases | 13/23 (56.5%) | 12/23 (52.2%) | 1 | 10 | 11/23 (47.8%) |
 
 The owner reported a successful manual run of the existing regression suite after the
 step refactor. Its booking features carried all 11 previously implemented case IDs.
 AG-12–15 also have earlier case-specific PASS reports, including 22 AG-12–14 examples.
-Run dates, browser details and build identifiers were not supplied. Both new capacity
-scenarios are unexecuted. The exact case counts once among scenarios written and
-remains blocked on the default seed. Supplementary coverage adds no case ID.
+The owner subsequently reported a PASS for `@dynamic-capacity` and a SKIP for
+`@AG-17` because its exact S2 fixture was unavailable. The supplementary PASS adds
+no case ID. AG-18 is implemented and unexecuted. Run dates, browser details and
+build identifiers were not supplied.
 
 ## Coverage matrix
 
@@ -61,8 +62,8 @@ Each ID counts once, including rows that need several examples.
 | AG-13 | P1 | booking-details.feature | Validate the email format and length | U1 with consent. Reject empty, missing @, missing domain and consecutive dots. Accept an ordinary address and 254 characters. Prevent character 255 and submit the valid 254-character prefix. | A `@AG-13` | PASS |
 | AG-14 | P1 | booking-details.feature | Match the phone number to the selected country | U1 with consent. Accept the SI number in national and international form. Reject empty, 123, an invalid calling code, an extension attempt and the SI national number with the UK selected. | A `@AG-14` | PASS |
 | AG-16 | P1 | booking-details.feature | Correct several missing details | Future S1 slot. Submit empty contact fields without consent. Verify focus on Full name, four ordered errors and blocked navigation. Restore U1 one field at a time, verify remaining errors, accept consent and continue to Payment. | A `@AG-16` | PASS (owner, regression) |
-| AG-17 | P0 | booking-capacity.feature | Select one to three places in a five-place workshop with two places occupied | S2 requires 5 total, 2 occupied and 3 remaining. Select 1–3 at €20 each. Decrease is disabled at 1 and increase at 3. | D `@AG-17` written; S2 unavailable in default seed | — |
-| AG-18 | P1 | booking-capacity.feature | Keep a flat group price and reset to one for an individual | S3 with at least three places, then S1. Keep €50 from one to three participants and allow just one for S1. | N | — |
+| AG-17 | P0 | booking-capacity.feature | Select one to three places in a five-place workshop with two places occupied | S2 requires 5 total, 2 occupied and 3 remaining. Select 1–3 at €20 each. Decrease is disabled at 1 and increase at 3. | D `@AG-17` written; S2 unavailable in default seed | SKIP (owner, missing S2) |
+| AG-18 | P1 | booking-capacity.feature | Keep a fixed group price and switch to an individual appointment | Future S3 with at least three available places, then a future S1. Quantities 1–3 each cost €50. Switching clears the appointment. Individual Details shows €45 and no group quantity controls. | A `@AG-18` | — |
 | AG-19 | P0 | booking-submission.feature | Recover when the last place is taken before confirmation | Controlled shared slot and a competing reservation at Review. Offer another appointment with no extra booking or charge. | N | — |
 | AG-20 | P0 | booking-submission.feature | Prevent duplicate reservations and payments | One paid selection ready to confirm and observable booking and payment counts. Two confirmation attempts create at most one of each. | N | — |
 | AG-21 | P1 | booking-payment.feature | Offer only enabled payment methods | Paid service and S4 with both methods, each alone and neither enabled. Show only enabled options. With neither, block the paid booking and allow the free one. | N | — |
@@ -75,7 +76,13 @@ Each ID counts once, including rows that need several examples.
 - **Seed availability.** Slot G has seven confirmed participants (3 + 4) and two pending, leaving **1 of 10**. Slot D's reservation for two was rejected, leaving **10 of 10**. Additional generated workshop slots use the service default and start empty. Only pending and confirmed reservations occupy places. These are seed findings, not observations from an executed test. See [demo reservations, slot generation and availability](../../annaguara/lib/demo/data.ts).
 - **Exact acceptance.** `@AG-17` needs a separately prepared future workshop slot with five total places and two occupied. Record the slot ID and evidence of those two figures for the build being tested. Supply that ID as `AG17_S2_SLOT_ID` in the runner's environment. The customer calendar exposes remaining places and a slot ID but cannot establish total capacity or occupancy separately. With no verified ID supplied the exact scenario skips with the prerequisite reason. With an ID supplied it requires that very slot to show three remaining; a missing or mismatched slot fails the precondition. A 10-place slot with three remaining qualifies only for supplementary coverage.
 - **Supplementary coverage.** `@dynamic-capacity` searches future workshop dates across the displayed months, preferring a slot with three remaining places. If none exists, it revisits the first slot with at least three. The selected label supplies the upper bound. With the default seed the expected fallback is 10, so the sequence includes €20, €40 and €60 and reaches €200 before returning to €20. No qualifying slot produces a missing-data error.
-- **Assertions.** Both scenarios stop on Details. Every quantity change checks the Details quantity, summary participant count, selected date/time, €20.00 unit price and total calculated from the specified unit price. Disabled controls demonstrate the lower and upper boundaries without attempting an invalid click. Each scenario gets its own fresh state. Neither new scenario has been executed.
+- **Assertions.** Both scenarios stop on Details. Every quantity change checks the Details quantity, summary participant count, selected date/time, €20.00 unit price and total calculated from the specified unit price. Disabled controls demonstrate the lower and upper boundaries without attempting an invalid click. Each scenario gets its own fresh state.
+
+## AG-18 fixed group price and individual quantity
+
+The reference S3 has five places. The demo's Personal development workshops (`growth`) has 15, lasts 90 minutes and costs €50.00 per booking. Seeded slot C is full (9 confirmed + 6 pending). The scenario selects a future slot showing at least three remaining places. This exercises the pricing rule without requiring a five-place fixture or an environment variable. Exact S3 capacity is outside the evidence from this scenario. See [services](../../annaguara/lib/demo/services.ts) and [slot data](../../annaguara/lib/demo/data.ts).
+
+At quantities 1, 2 and 3, Details and the summary must agree on the count. The selected service, duration, date/time, price per booking and total stay the same. The expected €50.00 comes from the scenario. Returning to Appointment and selecting Relaxation and harmony must clear the date, time and summary selection and disable Continue. After a fresh future S1 slot is selected, Details must show the 45-minute individual service at €45.00 with no quantity output, adjustment buttons or group count in the summary. These checks cover what the customer can see. The individual screen exposes no numeric participant count. The scenario ends on Details. Its execution result is pending.
 
 ## Details validation examples
 
@@ -110,6 +117,6 @@ The date and start time are selected dynamically. T1 is unnecessary.
 - **S4** is `group-meditation`, Group meditation / Skupinska meditacija, active, 45 minutes, €0.00 per participant, capacity 12. The local demo seeds a slot five days after its seed date with three pending participants, leaving nine places initially. Availability at execution is unverified. AG-10 selects a future date with any open slot across the available months. It does not require T1 or a particular start time.
 - **AG-10 prerequisites** require the S4 booking card and at least one future slot with a place left. The app hides services without bookable slots. A missing card or unavailable future slot stops the scenario without substituting a paid service. The source supplies S4, so there is no known missing seed prerequisite or recorded execution result.
 - **AG-10 payment evidence** includes the three-step progress list, the Free label, €0.00 per participant and total, and the no-payment notice on Review and confirmation. The confirmation explicitly states that no payment record was created. The customer UI cannot independently establish whether a record exists in the underlying payment ledger.
-- **S2** requires five places, two occupied, €20 per participant. **S3** requires five places at €50 per booking. The local demo defaults are 10 and 15 places respectively. Prepare the required states independently. **S6** is active with no slots. **S7** needs a long EN/SL name and no custom icon.
+- **S2** requires five places, two occupied, €20 per participant. The default capacity is 10; the exact S2 slot must be prepared independently. **S3** specifies five places at €50 per booking. AG-18 uses the demo equivalent described above. **S6** is active with no slots. **S7** needs a long EN/SL name and no custom icon.
 - Prepare payment combinations, the empty catalogue and shared capacity outside these tests. The demo holds state in memory and refresh resets changes. For AG-19–20 confirm support for shared state and a way to observe reservation and payment counts. A confirmation heading alone cannot prove uniqueness. Do not use admin steps.
-- Editing a selection from Review remains uncovered. Other gaps include service-specific links, empty and error states, exact S2 data, flat-rate group pricing and duplicate submissions. Use Scenario Outlines for independent input, payment and viewport examples.
+- Editing a selection from Review remains uncovered. Other gaps include service-specific links, empty and error states, exact S2 data and duplicate submissions. Use Scenario Outlines for independent input, payment and viewport examples.

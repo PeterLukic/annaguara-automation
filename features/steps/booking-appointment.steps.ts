@@ -36,9 +36,13 @@ Given('I open the English booking page', async ({ pageManager }: FixtureContext)
     await pageBookingAppointment(pageManager).goto(data.ui.url);
 });
 
-When('I select the service {string}', async ({ pageManager }: FixtureContext, service: string) => {
+When('I select the service {string}', async ({ pageManager, bookingState }: FixtureContext, service: string) => {
     await expect(pageBookingAppointment(pageManager).serviceCard(service), `Required service card: ${service}`).toBeVisible();
     await pageBookingAppointment(pageManager).selectService(service);
+    delete bookingState.groupPrice;
+    delete bookingState.groupSlot;
+    delete bookingState.appointment;
+    delete bookingState.service;
 });
 
 Then('the only selected card and the summary show {string} for {int} minutes at {string}',

@@ -16,12 +16,32 @@ const pageBookingDetails = (pageManager: PageManager): PageBookingDetails =>
 
 const euros = (amount: number): string => `€${amount.toFixed(2)}`;
 
+type GroupPrice = NonNullable<FixtureContext['bookingState']['groupPrice']>;
+
+const groupPriceRow = (pageManager: PageManager, basis: GroupPrice['basis']) =>
+    basis === 'booking' ? pageBooking(pageManager).pricePerBooking : pageBooking(pageManager).pricePerParticipant;
+
 function groupPricing({ bookingState }: FixtureContext) {
-    const { unitPriceEuros, groupSlot } = bookingState;
-    if (unitPriceEuros === undefined || !groupSlot) {
-        throw new Error('Verify the unit price and select a group appointment before changing the quantity.');
+    const { service, groupPrice, groupSlot } = bookingState;
+    if (!service || !groupPrice || !groupSlot) {
+        throw new Error('Verify the group service and price, then select an appointment before changing the quantity.');
     }
-    return { unitPriceEuros, ...groupSlot };
+    return { service, groupPrice, ...groupSlot };
+}
+
+async function expectGroupOffer(
+    { pageManager, bookingState }: FixtureContext, service: string, minutes: number,
+    amount: number, basis: GroupPrice['basis']
+) {
+    const price = euros(amount);
+    await expect(pageBookingAppointment(pageManager).selectedService).toHaveAccessibleName(
+        `${service} Duration ${minutes} min Price per ${basis} ${price}`
+    );
+    await expect(pageBooking(pageManager).serviceName).toHaveText(service);
+    await expect(pageBooking(pageManager).serviceDuration).toHaveText(`${minutes} min`);
+    await expect(groupPriceRow(pageManager, basis)).toHaveText(price);
+    bookingState.service = { name: service, minutes };
+    bookingState.groupPrice = { basis, euros: amount };
 }
 
 async function rememberGroupSlot(context: FixtureContext, count: number) {
@@ -39,25 +59,26 @@ async function expectQuantityAndTotal(pageManager: PageManager, quantity: number
     await expect(pageBooking(pageManager).totalPrice).toHaveText(total);
 }
 
-async function expectPerParticipantTotal(context: FixtureContext, quantity: number, statedTotal?: string) {
-    const { unitPriceEuros, dateTime } = groupPricing(context);
-    const total = euros(quantity * unitPriceEuros);
+async function expectGroupTotal(context: FixtureContext, quantity: number, statedTotal?: string) {
+    const { service, groupPrice, dateTime } = groupPricing(context);
+    const total = euros(groupPrice.basis === 'booking' ? groupPrice.euros : quantity * groupPrice.euros);
     if (statedTotal !== undefined) expect(total).toBe(statedTotal);
     await expectQuantityAndTotal(context.pageManager, quantity, total);
-    await expect(pageBooking(context.pageManager).pricePerParticipant).toHaveText(euros(unitPriceEuros));
+    await expect(groupPriceRow(context.pageManager, groupPrice.basis)).toHaveText(euros(groupPrice.euros));
+    await expect(pageBooking(context.pageManager).serviceName).toHaveText(service.name);
+    await expect(pageBooking(context.pageManager).serviceDuration).toHaveText(`${service.minutes} min`);
     await expect(pageBooking(context.pageManager).appointmentDateTime).toHaveText(dateTime, { useInnerText: true });
 }
 
 Then('{string} lasts {int} minutes and costs {int} euros per participant',
     async ({ pageManager, bookingState }: FixtureContext, service: string, minutes: number, eurosEach: number) => {
-        await expect(pageBookingAppointment(pageManager).selectedService).toHaveAccessibleName(
-            `${service} Duration ${minutes} min Price per participant ${euros(eurosEach)}`
-        );
-        await expect(pageBooking(pageManager).serviceName).toHaveText(service);
-        await expect(pageBooking(pageManager).serviceDuration).toHaveText(`${minutes} min`);
-        await expect(pageBooking(pageManager).pricePerParticipant).toHaveText(euros(eurosEach));
-        bookingState.service = { name: service, minutes };
-        bookingState.unitPriceEuros = eurosEach;
+        await expectGroupOffer({ pageManager, bookingState }, service, minutes, eurosEach, 'participant');
+    }
+);
+
+Then('{string} lasts {int} minutes and costs {int} euros per booking',
+    async ({ pageManager, bookingState }: FixtureContext, service: string, minutes: number, amount: number) => {
+        await expectGroupOffer({ pageManager, bookingState }, service, minutes, amount, 'booking');
     }
 );
 
@@ -84,11 +105,7 @@ When('I choose a future group appointment with at least {int} places, preferring
 
 Then('the quantity is {int} and the summary total is {string}',
     async ({ pageManager, bookingState }: FixtureContext, quantity: number, total: string) => {
-        if (bookingState.unitPriceEuros === undefined) {
-            await expectQuantityAndTotal(pageManager, quantity, total);
-            return;
-        }
-        await expectPerParticipantTotal({ pageManager, bookingState }, quantity, total);
+        await expectGroupTotal({ pageManager, bookingState }, quantity, total);
     }
 );
 
@@ -103,7 +120,7 @@ When('I add participants one at a time up to the available capacity',
         await expect(pageBookingDetails(pageManager).quantity).toHaveText('1');
         for (let quantity = 2; quantity <= remainingPlaces; quantity++) {
             await pageBookingDetails(pageManager).increaseQuantity();
-            await expectPerParticipantTotal(context, quantity);
+            await expectGroupTotal(context, quantity);
         }
     }
 );
@@ -119,7 +136,7 @@ When('I remove participants one at a time back to {int}',
         await expect(pageBookingDetails(pageManager).quantity).toHaveText(String(remainingPlaces));
         for (let quantity = remainingPlaces - 1; quantity >= target; quantity--) {
             await pageBookingDetails(pageManager).decreaseQuantity();
-            await expectPerParticipantTotal(context, quantity);
+            await expectGroupTotal(context, quantity);
         }
     }
 );
@@ -127,3 +144,28 @@ When('I remove participants one at a time back to {int}',
 Then('I cannot remove another participant', async ({ pageManager }: FixtureContext) => {
     await expect(pageBookingDetails(pageManager).decreaseButton).toBeDisabled();
 });
+
+When('I return from Details to Appointment', async ({ pageManager }: FixtureContext) => {
+    await pageBookingDetails(pageManager).clickBack();
+    await expect(pageBookingAppointment(pageManager).appointmentTitle).toBeVisible();
+});
+
+Then('the previous appointment selection is cleared', async ({ pageManager }: FixtureContext) => {
+    await expect(pageBookingAppointment(pageManager).selectedDate).toHaveCount(0);
+    await expect(pageBookingAppointment(pageManager).selectedTime).toHaveCount(0);
+    await expect(pageBooking(pageManager).appointmentDateTime).toHaveText('No appointment selected yet');
+});
+
+Then('the individual booking has no quantity controls and totals {string}',
+    async ({ pageManager, bookingState }: FixtureContext, total: string) => {
+        const service = bookingState.service;
+        if (!service) throw new Error('Verify the individual service before checking its Details summary.');
+        await expect(pageBookingDetails(pageManager).quantity).toHaveCount(0);
+        await expect(pageBookingDetails(pageManager).increaseButton).toHaveCount(0);
+        await expect(pageBookingDetails(pageManager).decreaseButton).toHaveCount(0);
+        await expect(pageBooking(pageManager).participantCount).toHaveCount(0);
+        await expect(pageBooking(pageManager).serviceName).toHaveText(service.name);
+        await expect(pageBooking(pageManager).serviceDuration).toHaveText(`${service.minutes} min`);
+        await expect(pageBooking(pageManager).totalPrice).toHaveText(total);
+    }
+);

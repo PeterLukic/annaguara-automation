@@ -4,7 +4,7 @@ import { PageManager } from '../../pageobjects/PageManager';
 type BookingState = {
     service?: { name: string; minutes: number };
     appointment?: { dateTime: string; price: string };
-    unitPriceEuros?: number;
+    groupPrice?: { basis: 'participant' | 'booking'; euros: number };
     groupSlot?: { remainingPlaces: number; dateTime: string };
 };
 
