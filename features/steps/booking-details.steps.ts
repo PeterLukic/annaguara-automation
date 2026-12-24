@@ -3,25 +3,30 @@ import type { DataTable } from 'playwright-bdd';
 import { Then, When } from '../support/fixtures';
 import type { DetailField, PageBookingDetails } from '../../pageobjects/booking/PageBookingDetails';
 import { boundaryValue, customerById } from '../../utils/bookingCustomers';
+import { PageManager } from '../../pageobjects/PageManager';
+
+type FixtureContext = {
+    pageManager: PageManager;
+};
+
+const pageBookingDetails = (pageManager: PageManager): PageBookingDetails => pageManager.getPageBookingDetails();
 
 Then('the form shows the details for customer {string}', async ({ pageManager }, id: string) => {
-    const details = pageManager.getPageBookingDetails();
     const customer = customerById(id);
     const dialCode = customer.reviewPhone.split(' ')[0];
 
-    await expect(details.fullNameInput).toHaveValue(customer.fullName);
-    await expect(details.emailInput).toHaveValue(customer.email);
-    await expect(details.countryButton).toHaveAccessibleName(
+    await expect(pageBookingDetails(pageManager).fullNameInput).toHaveValue(customer.fullName);
+    await expect(pageBookingDetails(pageManager).emailInput).toHaveValue(customer.email);
+    await expect(pageBookingDetails(pageManager).countryButton).toHaveAccessibleName(
         `Phone number country: ${customer.country} (${dialCode})`
     );
-    await expect(details.phoneInput).toHaveValue(customer.reviewPhone);
+    await expect(pageBookingDetails(pageManager).phoneInput).toHaveValue(customer.reviewPhone);
 });
 
 Then('the booking consent checkbox is unchecked', async ({ pageManager }) => {
-    const details = pageManager.getPageBookingDetails();
-    await expect(details.consentCheckbox).toBeVisible();
-    await expect(details.consentCheckbox).toBeChecked({ checked: false });
-    await expect(details.continueButton).toBeEnabled();
+    await expect(pageBookingDetails(pageManager).consentCheckbox).toBeVisible();
+    await expect(pageBookingDetails(pageManager).consentCheckbox).toBeChecked({ checked: false });
+    await expect(pageBookingDetails(pageManager).continueButton).toBeEnabled();
 });
 
 async function expectValidationErrors(details: PageBookingDetails, errors: [DetailField, string][]) {
@@ -46,23 +51,22 @@ Then('the only validation error for {word} is {string}',
 );
 
 Then('the form shows exactly these validation errors', async ({ pageManager }, table: DataTable) => {
-    const details = pageManager.getPageBookingDetails();
     const errors = table.raw() as [DetailField, string][];
-    await expectValidationErrors(details, errors);
-    await expect(details.validationAlert).toContainText('Check these fields:');
-    await expect(details.inlineErrors).toHaveCount(errors.length);
+    await expectValidationErrors(pageManager.getPageBookingDetails(), errors);
+    await expect(pageBookingDetails(pageManager).validationAlert).toContainText('Check these fields:');
+    await expect(pageBookingDetails(pageManager).inlineErrors).toHaveCount(errors.length);
 });
 
 Then('the full name field has focus', async ({ pageManager }) => {
-    await expect(pageManager.getPageBookingDetails().fullNameInput).toBeFocused();
+    await expect(pageBookingDetails(pageManager).fullNameInput).toBeFocused();
 });
 
 When('I clear my full name, email and phone number', async ({ pageManager }) => {
     const details = pageManager.getPageBookingDetails();
     await details.fillDetails({ fullName: '', email: '', phone: '' });
-    await expect(details.fullNameInput).toHaveValue('');
-    await expect(details.emailInput).toHaveValue('');
-    await expect(details.phoneInput).toHaveValue('');
+    await expect(pageBookingDetails(pageManager).fullNameInput).toHaveValue('');
+    await expect(pageBookingDetails(pageManager).emailInput).toHaveValue('');
+    await expect(pageBookingDetails(pageManager).phoneInput).toHaveValue('');
 });
 
 When('I restore the {word} for customer {string}',
@@ -88,11 +92,10 @@ Then('I remain on Details without reaching Payment', async ({ pageManager }) => 
 });
 
 Then('the customer details form has no validation errors', async ({ pageManager }) => {
-    const details = pageManager.getPageBookingDetails();
-    await expect(details.title).toBeVisible();
-    await expect(details.validationAlert).toHaveCount(0);
-    await expect(details.inlineErrors).toHaveCount(0);
-    await expect(details.invalidFields).toHaveCount(0);
+    await expect(pageBookingDetails(pageManager).title).toBeVisible();
+    await expect(pageBookingDetails(pageManager).validationAlert).toHaveCount(0);
+    await expect(pageBookingDetails(pageManager).inlineErrors).toHaveCount(0);
+    await expect(pageBookingDetails(pageManager).invalidFields).toHaveCount(0);
 });
 
 When('I enter a {int}-letter name with {int} spaces on each side',
@@ -106,9 +109,8 @@ When('I enter a {int}-letter name with {int} spaces on each side',
 );
 
 When('I enter {string} as my email address', async ({ pageManager }, email: string) => {
-    const details = pageManager.getPageBookingDetails();
-    await details.fillEmail(email);
-    await expect(details.emailInput).toHaveValue(email);
+    await pageBookingDetails(pageManager).fillEmail(email);
+    await expect(pageBookingDetails(pageManager).emailInput).toHaveValue(email);
 });
 
 When('I try to enter {int} characters in the {word} field',
@@ -139,10 +141,10 @@ When('I enter {string} with {string} selected as the phone country',
 
 Then('the phone field shows {string} for {string}',
     async ({ pageManager }, digits: string, country: string) => {
-        const details = pageManager.getPageBookingDetails();
-        await expect(details.countryButton).toHaveAccessibleName(`Phone number country: ${country}`);
+        //const details = pageManager.getPageBookingDetails();
+        await expect(pageBookingDetails(pageManager).countryButton).toHaveAccessibleName(`Phone number country: ${country}`);
         // Allow visual separators while checking every digit and the international prefix.
         const pattern = [...digits].map(char => char === '+' ? '\\+' : char).join('[\\s()-]*');
-        await expect(details.phoneInput).toHaveValue(new RegExp(`^${pattern}$`));
+        await expect(pageBookingDetails(pageManager).phoneInput).toHaveValue(new RegExp(`^${pattern}$`));
     }
 );
