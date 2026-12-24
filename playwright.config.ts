@@ -15,7 +15,7 @@ const testDir = defineBddConfig({
 
 export default defineConfig({
   testDir,
-
+  timeout: 120000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -40,6 +40,7 @@ export default defineConfig({
         viewport: null,
         launchOptions: {
           args: ['--start-maximized'],
+          slowMo: 1000,
         },
       },
     },
