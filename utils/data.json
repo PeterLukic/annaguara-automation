@@ -1,6 +1,6 @@
 {
   "ui": {
-    "url": "http://localhost:3000/en",
+    "url": "https://annaguara.vercel.app/en",
     "username": "Admin",
     "password": "admin123",
     "newUser": {
