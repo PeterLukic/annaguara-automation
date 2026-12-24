@@ -12,5 +12,7 @@ export class PageManager {
  
     }
 
-  
+      getPageHome(): PageHome {
+        return this.pageHome;
+    }
 }
