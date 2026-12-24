@@ -1,15 +1,7 @@
 import { expect } from '@playwright/test';
 import { When, Then } from '../support/fixtures';
 import type { PageBooking } from '../../pageobjects/PageBooking';
-import customers from '../../testData/booking-customers.json';
-
-function customerById(id: string) {
-    const customer = customers.find(customer => customer.id === id);
-    if (!customer) {
-        throw new Error(`Missing fictional booking customer "${id}" in testData/booking-customers.json`);
-    }
-    return customer;
-}
+import { customerById } from '../../utils/bookingCustomers';
 
 async function expectFreeGroupSummary(booking: PageBooking, service: string, minutes: number) {
     await expect(booking.serviceName).toHaveText(service);
@@ -31,11 +23,11 @@ Then('the selected group service {string} is free and lasts {int} minutes',
     }
 );
 
-When('I choose an available group appointment on a future date', async ({ pageManager }) => {
+When('I choose an available (group )appointment on a future date', async ({ pageManager, bookingState }) => {
     const appointment = pageManager.getPageBookingAppointment();
     const found = await appointment.selectFutureDateWithTime();
     if (!found) {
-        throw new Error('Missing S4 precondition. The free group has no available future appointment.');
+        throw new Error(`No available future appointment for ${bookingState.service?.name ?? 'the selected service'}.`);
     }
     await appointment.selectFirstAvailableTime();
 });

@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
+export type DetailField = 'name' | 'email' | 'phone' | 'consent';
+
 export class PageBookingDetails {
     readonly title: Locator;
     readonly exampleButton: Locator;
@@ -12,6 +14,9 @@ export class PageBookingDetails {
     readonly decreaseButton: Locator;
     readonly quantity: Locator;
     readonly validationAlert: Locator;
+    readonly validationMessages: Locator;
+    readonly invalidFields: Locator;
+    readonly inlineErrors: Locator;
     readonly backButton: Locator;
     readonly continueButton: Locator;
 
@@ -37,8 +42,24 @@ export class PageBookingDetails {
         });
         this.quantity = form.locator('output');
         this.validationAlert = form.getByRole('alert');
+        this.validationMessages = this.validationAlert.getByRole('listitem');
+        this.invalidFields = form.locator('[aria-invalid="true"]');
+        this.inlineErrors = form.locator('[id^="booking-"][id$="-error"]');
         this.backButton = form.getByRole('button', { name: /^(Back|Nazaj)$/ });
         this.continueButton = form.locator('button[type="submit"]');
+    }
+
+    fieldInput(field: DetailField): Locator {
+        return {
+            name: this.fullNameInput,
+            email: this.emailInput,
+            phone: this.phoneInput,
+            consent: this.consentCheckbox
+        }[field];
+    }
+
+    fieldError(field: DetailField): Locator {
+        return this.page.locator(`#booking-${field}-error`);
     }
 
     async useExampleDetails(): Promise<void> {

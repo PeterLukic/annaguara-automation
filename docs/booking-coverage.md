@@ -17,16 +17,18 @@ AG-08, AG-09 and AG-10 each save the verified service, duration, date, time rang
 time zone and expected price before leaving Appointment. Review checks those values
 and the independent U1 data. AG-08 and AG-09 check the chosen payment method.
 AG-10 checks that Details leads directly to Review and no payment method is offered.
+AG-15 exercises missing consent and recovery on Details. It stops as soon as Payment
+opens, before choosing a payment method or creating a reservation.
 
 ## Implementation status
 
 | Scope | Implemented | Remaining | Executed |
 |---|---|---|---|
-| P0 | 6/10 (60%) | AG-15, AG-17, AG-19, AG-20 | 0/10 |
+| P0 | 7/10 (70%) | AG-17, AG-19, AG-20 | 0/10 |
 | P1 | 0/13 (0%) | AG-03, AG-05–07, AG-11–14, AG-16, AG-18, AG-21, AG-39, AG-40 | 0/13 |
-| All customer booking cases | 6/23 (26.1%) | 17 | 0/23 |
+| All customer booking cases | 7/23 (30.4%) | 16 | 0/23 |
 
-No run results have been recorded. The next uncovered P0 is AG-15.
+No run results have been recorded. The next uncovered P0 is AG-17.
 
 ## Coverage matrix
 
@@ -47,7 +49,7 @@ Each ID counts once, including rows that need several examples.
 | AG-09 | P0 | booking-confirmation.feature | Request an appointment and pay on arrival | Fresh S1, T1, U1 with consent and Pay at appointment enabled. Review the service, 45 min, chosen date, 10:30–11:15, customer details, method and €45.00. Verify pending approval, payment due at the appointment and a DEMO reference. | A `@AG-09` | — |
 | AG-10 | P0 | booking-confirmation.feature | Request a free appointment without payment | Active S4, one available future slot and U1 with consent. Verify 45 min, Free, €0.00, direct navigation from Details to Review, the selected slot and customer, no payment controls, pending approval, a DEMO reference and the message that no payment record was created. | A `@AG-10` | — |
 | AG-11 | P1 | booking-confirmation.feature | Change a time after returning from review | Reach Review with U1 and two available times. Back preserves the selection. After a change, both summary and Review show the new time. | N | — |
-| AG-15 | P0 | booking-details.feature | Give consent after a blocked attempt to continue | Bookable paid slot and U1 with consent initially off. Show an error and stay on Details, then allow continuation after consent. | N | — |
+| AG-15 | P0 | booking-details.feature | Give consent after a blocked attempt to continue | Paid S1 with any available future start and valid U1 details. Submit with consent unchecked. Verify the sole consent error, retained contact fields and blocked navigation. Accept consent, verify errors clear and continue to Payment. | A `@AG-15` | — |
 | AG-12 | P1 | booking-details.feature | Validate the trimmed customer name | Valid other fields. Try 1, 2, 100, 101 characters and whitespace. Accept 2–100, block or cap the rest. | N | — |
 | AG-13 | P1 | booking-details.feature | Validate the email format and length | Valid other fields. Try empty, `ana@`, and well-formed 254 and 255 character inputs. Allow only valid input up to 254. Check the actual submitted value if capped. | N | — |
 | AG-14 | P1 | booking-details.feature | Match the phone number to the selected country | Valid other fields. Try U1, empty, 123, an extension and a mismatched country. Accept only the valid matching number without extension. | N | — |
@@ -67,6 +69,7 @@ Each ID counts once, including rows that need several examples.
 - **T1** requires a future S1 date with two distinct available starts including **10:30**. The guide gives 16:00 as an example of the other start. The calendar varies. If no qualifying date exists, report missing data and stop. Never replace the required start, end, duration or price.
 - **T2** requires a day without appointments, a past slot, a full slot and availability next month. These are not guaranteed by the demo.
 - **U1** in [booking-customers.json](../testData/booking-customers.json) is Ana Test, `ana.qa+01@example.com`, Slovenia (SI), `+38631234567`, consent on, for simulation only. Review displays `+386 31 234 567`. **U2** varies one field at a time for AG-12–15. Use separate examples for boundary values. AG-16 intentionally varies multiple fields. The built-in example button supplies different details.
+- **AG-15** needs only one future S1 slot, with no T1 time requirement. Leave consent unchecked on the first attempt. The English message “Tick the sample consent box to continue.” must appear inline and as the only item in the form alert. The name, email, phone country and number must remain unchanged. Only consent is corrected before retrying.
 - **AG-08 payment evidence** comes from the customer-facing success message, confirmed heading and status, and a booking reference matching `DEMO-` followed by digits. The customer screen does not expose a separate payment ledger status. This scenario does not establish payment persistence or uniqueness.
 - **AG-09 payment evidence** comes from the message that payment remains due at the appointment, the Pay at appointment method and the €45.00 total on the confirmation screen. The pending heading and status establish approval state separately. The customer UI does not expose a payment ledger or the amount collected, so the scenario cannot independently verify that €0.00 was collected.
 - **S4** is `group-meditation`, Group meditation / Skupinska meditacija, active, 45 minutes, €0.00 per participant, capacity 12. The local demo seeds a slot five days after its seed date with three pending participants, leaving nine places initially. Availability at execution is unverified. AG-10 selects a future date with any open slot across the available months. It does not require T1 or a particular start time.
