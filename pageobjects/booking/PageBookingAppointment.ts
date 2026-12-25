@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 
+const englishMonths = Array.from({ length: 12 }, (_, month) =>
+    new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, month, 1))
+);
+
+function calendarDate(heading: string, day = 1): Date {
+    const [month, year] = heading.trim().split(/\s+/);
+    const index = englishMonths.indexOf(month);
+    if (index < 0 || !/^\d{4}$/.test(year)) throw new Error(`Unexpected calendar month: ${heading}`);
+    return new Date(Date.UTC(Number(year), index, day));
+}
+
 function remainingPlaces(label: string): number {
     const match = label.trim().match(/\b(\d+) places? remaining\.$/);
     if (!match) throw new Error(`Group appointment has no remaining-place count: "${label}"`);
@@ -105,6 +116,50 @@ export class PageBookingAppointment {
 
     async selectFirstAvailableDate(): Promise<void> {
         await this.availableDates.first().click();
+    }
+
+    dayButton(day: number): Locator {
+        return this.page.locator('article button[aria-pressed]').filter({ hasText: new RegExp(`^${day}$`) });
+    }
+
+    timeOptionsStartingAt(time: string): Locator {
+        if (!/^\d{2}:\d{2}$/.test(time)) throw new Error(`Unexpected start time: ${time}`);
+        return this.page.getByRole('radio', { name: new RegExp(`^${time}\\s`) });
+    }
+
+    async showMonth(date: Date): Promise<boolean> {
+        const target = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+        while (true) {
+            const heading = await this.calendarMonth.innerText();
+            const current = calendarDate(heading).getTime();
+            if (current === target) return true;
+            const button = current < target ? this.nextMonthButton : this.previousMonthButton;
+            if (await button.isDisabled()) return false;
+            await button.click();
+            await this.calendarMonth.filter({ hasNotText: heading }).waitFor();
+        }
+    }
+
+    // Both discovery methods run before the appointment under test is selected.
+    async findFutureDateWithoutStart(time: string): Promise<Date | undefined> {
+        const startingMonth = calendarDate(await this.calendarMonth.innerText());
+        for await (const { month, date } of this.futureDates()) {
+            const labels = await this.availableTimes.allInnerTexts();
+            if (labels.length && labels.every(label => label.trim().split(/\s+/)[0] !== time)) {
+                const replacement = calendarDate(month, Number(await date.innerText()));
+                await this.showMonth(startingMonth);
+                return replacement;
+            }
+        }
+    }
+
+    async findFutureSeedSlot(slotId: string): Promise<Date | undefined> {
+        for await (const { month, date } of this.futureDates()) {
+            const ids = await this.availableTimes.getByRole('radio').evaluateAll(inputs =>
+                inputs.map(input => (input as HTMLInputElement).value)
+            );
+            if (ids.includes(slotId)) return calendarDate(month, Number(await date.innerText()));
+        }
     }
 
     private async *futureDates() {
